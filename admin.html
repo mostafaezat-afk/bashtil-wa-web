@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>إدارة خدمات بشتيل الذكية</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#0b1120; --card:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --primary:#10b981; --amber:#f59e0b; --blue:#3b82f6; --red:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:'Cairo',system-ui,sans-serif; background:var(--bg); color:var(--text); padding-bottom:calc(88px + env(safe-area-inset-bottom,0px)); }
+    button,input,select { font-family:inherit; }
+    #lock { position:fixed; inset:0; z-index:999; background:linear-gradient(160deg,#0b1120,#052e16); display:flex; align-items:center; justify-content:center; padding:20px; }
+    .lock-box { width:100%; max-width:360px; background:var(--card); border:1px solid var(--border); border-radius:20px; padding:26px; text-align:center; }
+    .input { width:100%; padding:10px 12px; border-radius:10px; background:#0f172a; border:1px solid var(--border); color:var(--text); font-size:14px; outline:none; margin-bottom:8px; }
+    .btn { border:none; border-radius:10px; padding:9px 13px; font-weight:700; font-size:13px; cursor:pointer; color:#fff; background:#334155; }
+    .btn-primary { background:var(--primary); color:#052e16; }
+    .btn-amber { background:var(--amber); color:#1c1917; }
+    .btn-red { background:var(--red); }
+    .btn-sm { padding:6px 10px; font-size:12px; border-radius:8px; }
+    .btn-block { width:100%; padding:12px; font-size:15px; }
+    .topbar { position:sticky; top:0; z-index:40; background:rgba(11,17,32,.96); border-bottom:1px solid var(--border); padding:12px 14px; display:flex; justify-content:space-between; align-items:center; }
+    .container { padding:12px; max-width:740px; margin:0 auto; }
+    .view { display:none; } .view.active { display:block; }
+    .kpis { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; }
+    .kpi-v { font-size:21px; font-weight:800; color:var(--primary); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:13px; margin-bottom:10px; }
+    .card.sos { border-color:var(--red); background:rgba(239,68,68,.12); }
+    .head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
+    .badge { padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700; background:rgba(245,158,11,.2); color:#fbbf24; }
+    .b-ok { background:rgba(16,185,129,.2); color:#34d399; }
+    .b-no { background:rgba(239,68,68,.2); color:#f87171; }
+    .row { font-size:13px; margin:4px 0; white-space:pre-line; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .nav { position:fixed; bottom:0; left:0; right:0; background:#0f172a; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(5,1fr); padding:6px 2px calc(12px + env(safe-area-inset-bottom,0px)); }
+    .nav button { background:none; border:none; color:var(--muted); display:flex; flex-direction:column; align-items:center; font-size:11px; font-weight:700; cursor:pointer; }
+    .nav button.active { color:var(--primary); }
+    #toast { position:fixed; top:66px; left:50%; transform:translateX(-50%); background:var(--primary); color:#052e16; font-weight:800; padding:9px 16px; border-radius:10px; display:none; z-index:1000; }
+    #toast.err { background:var(--red); color:#fff; }
+  </style>
+</head>
+<body>
+  <div id="lock">
+    <div class="lock-box">
+      <div style="font-size:44px;">🚀</div>
+      <h2 style="margin:6px 0;">إدارة خدمات بشتيل الذكية</h2>
+      <p style="color:var(--muted);font-size:13px;margin:0 0 14px;">أدخل الرقم السري للمتابعة والتحكم</p>
+      <input id="pinIn" class="input" type="password" inputmode="numeric" style="text-align:center;font-size:20px;letter-spacing:5px;" placeholder="••••••" />
+      <button class="btn btn-primary btn-block" onclick="doLogin()">دخول 🔓</button>
+      <div id="err" style="color:#f87171;font-size:13px;margin-top:8px;"></div>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <div class="topbar">
+    <div><b>🚀 إدارة خدمات بشتيل</b><div id="syncTxt" style="font-size:11px;color:var(--muted);">جاري التحميل...</div></div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-sm" onclick="load(true)">🔄</button>
+      <button class="btn btn-sm" onclick="logout()">🔒</button>
+    </div>
+  </div>
+  <div class="container">
+    <div class="card" style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div><b id="svcState" style="font-size:13px;">🟢 الخدمة مفتوحة</b><div id="svcSub" style="font-size:11px;color:var(--muted);"></div></div>
+      <button id="pauseBtn" class="btn btn-sm btn-red" onclick="quickPause()">⏸️ قفل مؤقت</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+
+    <div id="v-orders" class="view active"><div id="ordersList"></div></div>
+    <div id="v-rides" class="view"><div id="ridesList"></div></div>
+    <div id="v-captains" class="view"><div id="captainsList"></div></div>
+    <div id="v-complaints" class="view"><div id="complaintsList"></div></div>
+    <div id="v-settings" class="view">
+      <div class="card">
+        <div class="head"><b>🤖 تسعيرة التوصيل الذكية (Gemini)</b></div>
+        <div class="grid2">
+          <div><label style="font-size:12px;color:var(--muted)">أول محل (ج)</label><input id="pBase" class="input" type="number" value="15" /></div>
+          <div><label style="font-size:12px;color:var(--muted)">كل محل إضافي (ج)</label><input id="pExtra" class="input" type="number" value="5" /></div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="savePricing()">حفظ التسعيرة ✅</button>
+      </div>
+      <div class="card">
+        <div class="head"><b>⏰ مواعيد العمل والقفل المؤقت</b></div>
+        <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><input id="schPaused" type="checkbox" /> ⏸️ قفل التوصيل والمواصلات مؤقتاً</label>
+        <input id="schReason" class="input" placeholder="سبب القفل (اختياري)" />
+        <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><input id="schHours" type="checkbox" /> ⏰ تفعيل مواعيد العمل اليومية</label>
+        <div class="grid2">
+          <input id="schStart" class="input" type="number" min="0" max="23" value="9" />
+          <input id="schEnd" class="input" type="number" min="1" max="24" value="24" />
+        </div>
+        <button class="btn btn-primary btn-block" onclick="saveSchedule()">حفظ المواعيد ✅</button>
+      </div>
+      <div class="card">
+        <div class="head"><b>🔐 تغيير الرقم السري (6 أرقام على الأقل)</b></div>
+        <input id="newPin" class="input" type="password" placeholder="الرقم السري الجديد (6-16)" />
+        <button class="btn btn-amber btn-block" onclick="changePin()">تغيير الرقم السري</button>
+      </div>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="active" onclick="tab('orders',this)"><span style="font-size:18px;">🛒</span>الطلبات</button>
+    <button onclick="tab('rides',this)"><span style="font-size:18px;">🚕</span>المواصلات</button>
+    <button onclick="tab('captains',this)"><span style="font-size:18px;">👤</span>الكباتن</button>
+    <button onclick="tab('complaints',this)"><span style="font-size:18px;">📢</span>الشكاوى</button>
+    <button onclick="tab('settings',this)"><span style="font-size:18px;">⚙️</span>الإعدادات</button>
+  </nav>
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbx5yhS7Cp5VjAhEzFdqF04pGw7ypEGRZPhwhTKRKDC2ebl9bs63F5L75_OAWyiGJSQY/exec';
+    let PIN = localStorage.getItem('bashtil_wa_pin') || '';
+    let D = null;
+    const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    function toast(m, isErr){const t=document.getElementById('toast');t.textContent=m;t.className=isErr?'err':'';t.style.display='block';setTimeout(()=>t.style.display='none',3000);}
+    function tab(id,b){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('v-'+id).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');}
+    async function callApi(payload){
+      const r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) });
+      return await r.json();
+    }
+    async function doLogin(auto){
+      const p=auto||document.getElementById('pinIn').value.trim(); if(!p)return; PIN=p;
+      document.getElementById('err').textContent='جاري الدخول...';
+      try {
+        const res = await callApi({ api:'dashboard', pin:PIN });
+        if(!res.ok) throw new Error(res.error||'الرقم السري غير صحيح');
+        localStorage.setItem('bashtil_wa_pin', PIN);
+        document.getElementById('lock').style.display='none';
+        document.getElementById('err').textContent='';
+        render(res);
+      } catch(e){
+        localStorage.removeItem('bashtil_wa_pin'); PIN='';
+        document.getElementById('lock').style.display='flex';
+        document.getElementById('err').textContent=e.message;
+      }
+    }
+    function logout(){localStorage.removeItem('bashtil_wa_pin');PIN='';document.getElementById('lock').style.display='flex';}
+    async function load(manual){ if(!PIN)return; try{const r=await callApi({api:'dashboard',pin:PIN}); if(r.ok){render(r);if(manual)toast('تم التحديث ✅');}}catch(e){} }
+    const vehTxt = k => k==='tricycle'?'🛻 تروسيكل':k==='makana'?'🛵 مكنة':'🛺 توك توك';
+    const modeTxt = m => m==='rides'?'مواصلات بس':m==='orders'?'طلبات بس':'مواصلات + طلبات';
+    function render(res){
+      D=res; document.getElementById('syncTxt').textContent='آخر تحديث: '+res.serverTime;
+      const sc=res.schedule||{}, pr=res.pricing||{baseFee:15,extraFee:5};
+      document.getElementById('pBase').value=pr.baseFee;
+      document.getElementById('pExtra').value=pr.extraFee;
+      document.getElementById('svcState').textContent = sc.paused?'🔴 الخدمة مقفولة مؤقتاً':res.serviceOpen?'🟢 الخدمة مفتوحة':'🌙 خارج مواعيد العمل';
+      document.getElementById('svcSub').textContent = sc.paused?(sc.pauseReason||''):(sc.hoursEnabled?`من ${sc.startHour}:00 إلى ${sc.endHour}:00`:'مفتوحة 24 ساعة');
+      const pb=document.getElementById('pauseBtn');
+      pb.textContent=sc.paused?'🟢 فتح الخدمة':'⏸️ قفل مؤقت';
+      pb.className='btn btn-sm '+(sc.paused?'btn-primary':'btn-red');
+      document.getElementById('schPaused').checked=!!sc.paused;
+      document.getElementById('schReason').value=sc.pauseReason||'';
+      document.getElementById('schHours').checked=!!sc.hoursEnabled;
+      document.getElementById('schStart').value=sc.startHour||9;
+      document.getElementById('schEnd').value=sc.endHour||24;
+
+      const s=res.stats;
+      document.getElementById('kpis').innerHTML=`
+        <div class="kpi"><div style="font-size:12px;color:var(--muted)">🛒 طلبات النهارده</div><div class="kpi-v">${s.oToday} (تم ${s.oDone})</div></div>
+        <div class="kpi"><div style="font-size:12px;color:var(--muted)">🚕 مواصلات النهارده</div><div class="kpi-v" style="color:var(--amber)">${s.rToday} (تم ${s.rDone})</div></div>
+        <div class="kpi"><div style="font-size:12px;color:var(--muted)">🛵 إيراد التوصيل</div><div class="kpi-v">${s.oFees} ج</div></div>
+        <div class="kpi"><div style="font-size:12px;color:var(--muted)">👤 كباتن أونلاين</div><div class="kpi-v" style="color:var(--blue)">${s.onlineCaptains}</div></div>
+      `;
+
+      document.getElementById('ordersList').innerHTML=(res.orders||[]).map(o=>`
+        <div class="card">
+          <div class="head"><b>🛒 #${o.no} — (${o.stops} محل • ${o.fee} ج)</b><span class="badge">${esc(o.status)}</span></div>
+          <div class="row">👤 ${esc(o.cname)} — <a style="color:#60a5fa" href="https://wa.me/${esc(o.cphone)}" target="_blank">واتساب</a></div>
+          <div class="row">📍 ${esc(o.addr)}</div>
+          <div class="row" style="background:#0f172a;padding:8px;border-radius:8px;">${esc(o.aiSummary||o.rawText)}</div>
+          ${o.dname?`<div class="row">🛵 الكابتن: <b>${esc(o.dname)}</b></div>`:''}
+          ${o.items!==null?`<div class="row">💵 مشتريات ${o.items} ج + توصيل ${o.fee} ج = <b>${o.items+o.fee} ج</b></div>`:''}
+        </div>
+      `).join('') || '<p style="text-align:center;color:var(--muted)">مفيش طلبات لسه</p>';
+
+      document.getElementById('ridesList').innerHTML=(res.rides||[]).map(r=>`
+        <div class="card ${(r.notes||'').includes('طوارئ')?'sos':''}">
+          <div class="head"><b>${vehTxt(r.veh)} #${r.no}</b><span class="badge">${esc(r.status)}</span></div>
+          <div class="row">👤 ${esc(r.rname)} — <a style="color:#60a5fa" href="https://wa.me/${esc(r.rphone)}" target="_blank">واتساب</a></div>
+          <div class="row">📍 من: ${esc(r.pickup)} | 🎯 إلى: ${esc(r.dropoff)}</div>
+          <div class="row">🔐 كود الأمان: <b>${esc(r.otp)}</b> ${r.cname?`• الكابتن: <b>${esc(r.cname)}</b>`:''}</div>
+          ${r.notes?`<div class="row" style="color:#f87171">${esc(r.notes)}</div>`:''}
+        </div>
+      `).join('') || '<p style="text-align:center;color:var(--muted)">مفيش مشاوير لسه</p>';
+
+      document.getElementById('captainsList').innerHTML=(res.captains||[]).map(c=>`
+        <div class="card">
+          <div class="head">
+            <div><b>${esc(c.name)}</b><div style="font-size:12px;color:var(--muted)">${vehTxt(c.veh)} • ${esc(c.plate)} • ${modeTxt(c.mode)} • مهام: ${c.trips}</div></div>
+            <span class="badge ${c.approved?(c.online?'b-ok':''):'b-no'}">${!c.approved?'⏳ بانتظار الاعتماد':c.online?'🟢 متاح':'🔴 أوفلاين'}</span>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <a class="btn btn-sm" style="text-decoration:none" href="https://wa.me/${esc(c.phone)}" target="_blank">💬 واتساب</a>
+            <button class="btn btn-sm ${c.approved?'btn-red':'btn-primary'}" onclick="toggleCap(${c.row},${!c.approved},${c.approved?false:c.online})">${c.approved?'إيقاف':'اعتماد ✅'}</button>
+          </div>
+        </div>
+      `).join('') || '<p style="text-align:center;color:var(--muted)">مفيش كباتن سجلوا لسه</p>';
+
+      document.getElementById('complaintsList').innerHTML=(res.complaints||[]).map(c=>`
+        <div class="card">
+          <div class="head"><b>📢 #${esc(c.no)} — ${esc(c.type)} (${esc(c.priority)})</b><span class="badge">${esc(c.status)}</span></div>
+          <div class="row">👤 ${esc(c.name)} — ${esc(c.addr)}</div>
+          <div class="row">📝 ${esc(c.details)}</div>
+          <div class="grid2" style="margin-top:6px;">
+            <select id="cst_${c.row}" class="input" style="margin:0"><option>قيد المراجعة ⏳</option><option>جاري التنفيذ 🔧</option><option>تم الحل ✅</option></select>
+            <input id="cnt_${c.row}" class="input" style="margin:0" placeholder="ملاحظة..." value="${esc(c.notes)}" />
+          </div>
+          <button class="btn btn-sm btn-primary" style="margin-top:6px;" onclick="updComp(${c.row})">حفظ وإبلاغ المواطن 💬</button>
+        </div>
+      `).join('') || '<p style="text-align:center;color:var(--muted)">مفيش شكاوى</p>';
+    }
+    async function toggleCap(row,app,on){const r=await callApi({api:'toggleCaptain',pin:PIN,row,approved:app,online:on});toast(r.message,!r.ok);load(false);}
+    async function quickPause(){const s=D.schedule, np=!s.paused, reason=np?(prompt('سبب القفل (اختياري):',s.pauseReason||'')||''):''; const r=await callApi({api:'saveSchedule',pin:PIN,paused:np,reason,hoursEnabled:s.hoursEnabled,startHour:s.startHour,endHour:s.endHour});toast(r.message,!r.ok);load(false);}
+    async function saveSchedule(){const r=await callApi({api:'saveSchedule',pin:PIN,paused:document.getElementById('schPaused').checked,reason:document.getElementById('schReason').value,hoursEnabled:document.getElementById('schHours').checked,startHour:document.getElementById('schStart').value,endHour:document.getElementById('schEnd').value});toast(r.message,!r.ok);load(false);}
+    async function savePricing(){const r=await callApi({api:'savePricing',pin:PIN,baseFee:document.getElementById('pBase').value,extraFee:document.getElementById('pExtra').value});toast(r.message,!r.ok);load(false);}
+    async function updComp(row){const r=await callApi({api:'updateComplaint',pin:PIN,row,status:document.getElementById('cst_'+row).value,notes:document.getElementById('cnt_'+row).value,notify:true});toast(r.message,!r.ok);load(false);}
+    async function changePin(){const np=document.getElementById('newPin').value.trim();const r=await callApi({api:'changePin',pin:PIN,newPin:np});toast(r.message||r.error,!r.ok);if(r.ok){PIN=np;localStorage.setItem('bashtil_wa_pin',PIN);document.getElementById('newPin').value='';}}
+    document.getElementById('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+    if(PIN)doLogin(PIN);
+    setInterval(()=>{if(PIN)load(false);},25000);
+  </script>
+</body>
+</html>
