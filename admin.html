@@ -81,6 +81,11 @@
         <button class="btn btn-primary btn-block" onclick="savePricing()">حفظ التسعيرة ✅</button>
       </div>
       <div class="card">
+        <div class="head"><b>📞 رقم الإدارة والدعم (يظهر في الشرح والدعم)</b></div>
+        <input id="supPhone" class="input" type="tel" placeholder="مثال: 01122232456" />
+        <button class="btn btn-primary btn-block" onclick="saveSupport()">حفظ رقم الإدارة ✅</button>
+      </div>
+      <div class="card">
         <div class="head"><b>⏰ مواعيد العمل والقفل المؤقت</b></div>
         <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><input id="schPaused" type="checkbox" /> ⏸️ قفل التوصيل والمواصلات مؤقتاً</label>
         <input id="schReason" class="input" placeholder="سبب القفل (اختياري)" />
@@ -141,6 +146,7 @@
       const sc=res.schedule||{}, pr=res.pricing||{baseFee:15,extraFee:5};
       document.getElementById('pBase').value=pr.baseFee;
       document.getElementById('pExtra').value=pr.extraFee;
+      document.getElementById('supPhone').value=res.supportPhone||'';
       document.getElementById('svcState').textContent = sc.paused?'🔴 الخدمة مقفولة مؤقتاً':res.serviceOpen?'🟢 الخدمة مفتوحة':'🌙 خارج مواعيد العمل';
       document.getElementById('svcSub').textContent = sc.paused?(sc.pauseReason||''):(sc.hoursEnabled?`من ${sc.startHour}:00 إلى ${sc.endHour}:00`:'مفتوحة 24 ساعة');
       const pb=document.getElementById('pauseBtn');
@@ -227,6 +233,7 @@
     async function quickPause(){const s=D.schedule, np=!s.paused, reason=np?(prompt('سبب القفل (اختياري):',s.pauseReason||'')||''):''; const r=await callApi({api:'saveSchedule',pin:PIN,paused:np,reason,hoursEnabled:s.hoursEnabled,startHour:s.startHour,endHour:s.endHour});toast(r.message,!r.ok);load(false);}
     async function saveSchedule(){const r=await callApi({api:'saveSchedule',pin:PIN,paused:document.getElementById('schPaused').checked,reason:document.getElementById('schReason').value,hoursEnabled:document.getElementById('schHours').checked,startHour:document.getElementById('schStart').value,endHour:document.getElementById('schEnd').value});toast(r.message,!r.ok);load(false);}
     async function savePricing(){const r=await callApi({api:'savePricing',pin:PIN,baseFee:document.getElementById('pBase').value,extraFee:document.getElementById('pExtra').value});toast(r.message,!r.ok);load(false);}
+    async function saveSupport(){const r=await callApi({api:'saveSupport',pin:PIN,supportPhone:document.getElementById('supPhone').value});toast(r.message||r.error,!r.ok);load(false);}
     async function updComp(row){const r=await callApi({api:'updateComplaint',pin:PIN,row,status:document.getElementById('cst_'+row).value,notes:document.getElementById('cnt_'+row).value,notify:true});toast(r.message,!r.ok);load(false);}
     async function changePin(){const np=document.getElementById('newPin').value.trim();const r=await callApi({api:'changePin',pin:PIN,newPin:np});toast(r.message||r.error,!r.ok);if(r.ok){PIN=np;localStorage.setItem('bashtil_wa_pin',PIN);document.getElementById('newPin').value='';}}
     document.getElementById('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
