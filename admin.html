@@ -164,7 +164,7 @@
         <div class="card">
           <div class="head"><b>🛒 #${o.no} — (${o.stops} محل • ${o.fee} ج)</b><span class="badge">${esc(o.status)}</span></div>
           <div class="row">👤 ${esc(o.cname)} — <a style="color:#60a5fa" href="https://wa.me/${esc(o.cphone)}" target="_blank">واتساب</a></div>
-          <div class="row">📍 ${esc(o.addr)}</div>
+          <div class="row">📍 ${esc(o.addr)} ${o.loc?`— <a style="color:#34d399;font-weight:700" href="${esc(o.loc)}" target="_blank">🗺️ الخريطة</a>`:''}</div>
           <div class="row" style="background:#0f172a;padding:8px;border-radius:8px;">${esc(o.aiSummary||o.rawText)}</div>
           ${o.dname?`<div class="row">🛵 الكابتن: <b>${esc(o.dname)}</b></div>`:''}
           ${o.items!==null?`<div class="row">💵 مشتريات ${o.items} ج + توصيل ${o.fee} ج = <b>${o.items+o.fee} ج</b></div>`:''}
@@ -175,7 +175,7 @@
         <div class="card ${(r.notes||'').includes('طوارئ')?'sos':''}">
           <div class="head"><b>${vehTxt(r.veh)} #${r.no}</b><span class="badge">${esc(r.status)}</span></div>
           <div class="row">👤 ${esc(r.rname)} — <a style="color:#60a5fa" href="https://wa.me/${esc(r.rphone)}" target="_blank">واتساب</a></div>
-          <div class="row">📍 من: ${esc(r.pickup)} | 🎯 إلى: ${esc(r.dropoff)}</div>
+          <div class="row">📍 من: ${esc(r.pickup)} ${r.ploc?`<a style="color:#34d399;font-weight:700" href="${esc(r.ploc)}" target="_blank">🗺️ الخريطة</a>`:''} | 🎯 إلى: ${esc(r.dropoff)}</div>
           <div class="row">🔐 كود الأمان: <b>${esc(r.otp)}</b> ${r.cname?`• الكابتن: <b>${esc(r.cname)}</b>`:''}</div>
           ${r.notes?`<div class="row" style="color:#f87171">${esc(r.notes)}</div>`:''}
         </div>
